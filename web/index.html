@@ -1446,6 +1446,16 @@ function toast(t, undo){
   clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 7000);
 }
 
+/* ---------- moved notice for old addresses ---------- */
+(() => { const home = window.RIGMAP_HOME || '';
+  if (!home || isNativeApp() || location.href.startsWith(home) || !/github\.io$/.test(location.hostname)) return;
+  const bar = document.createElement('div'); bar.setAttribute('role', 'status');
+  bar.style.cssText = 'background:var(--acc);color:#fff;padding:10px 16px;font-weight:600;font-size:15px;text-align:center';
+  const a = document.createElement('a'); a.href = home; a.textContent = home.replace(/^https:\/\//, '').replace(/\/$/, ''); a.style.color = '#fff';
+  bar.append('Rig Map has a new address: ', a, '. Open it there and install the app from that page.');
+  document.body.prepend(bar); })();
+function isNativeApp(){ return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+
 /* ---------- install ---------- */
 const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

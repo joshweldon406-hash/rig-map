@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -59,6 +61,14 @@ jobs:
           body: Download rig-map.apk on your Android phone and open it to install or update.
           files: rig-map.apk
           make_latest: true
+      - name: Publish to Firebase Hosting
+        if: ${{ env.FB_SA != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: rig-map-bbb47
+          channelId: live
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

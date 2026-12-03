@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "site": "rigmap",
+    "public": "web",
+    "ignore": ["**/.*"],
+    "headers": [
+      { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "**/@(index.html|sw.js|config.js|manifest.webmanifest)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}

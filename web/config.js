@@ -11,3 +11,5 @@ window.RIGMAP_FIREBASE = {
 // Where the Android app can be downloaded (GitHub release).
 window.RIGMAP_APK_URL = "";
 window.RIGMAP_VERSION = "1.0.0";
+// The main address of the app. Copies opened anywhere else show a "new address" note.
+window.RIGMAP_HOME = "";
