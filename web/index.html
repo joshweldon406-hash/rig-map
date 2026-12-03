@@ -180,6 +180,18 @@ button{cursor:pointer}
 .mcard p{margin:4px 0;font-size:15px;color:var(--muted)}
 .mcard textarea{width:100%;min-height:110px;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--field);font-size:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.lcard[hidden]{display:none}
+.swap{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);font-size:15px;color:var(--muted)}
+.swap button{border:0;background:none;padding:0 0 0 4px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px;min-height:32px}
+.wait{font-size:16px;color:var(--ink)!important}
+.people{list-style:none;margin:6px 0 0;padding:0}
+.people li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--rule)}
+.people .who{flex:1 1 180px;min-width:0}
+.people .who b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people .who small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
+.tag.pend{background:light-dark(#fff1e8,#2a1a10);color:var(--warn)}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px;font-weight:700}
 .row .fld{flex:1 1 200px}
 .ok{color:var(--ink)}.bad{color:var(--warn)}
 @media(max-width:860px){
@@ -277,16 +289,40 @@ button{cursor:pointer}
     <button class="btn pri" type="submit" id="lGo">Sign in</button>
     <div class="row"><button class="linkbtn plain" type="button" id="lReset">Forgot password?</button></div>
     <p class="mnote" id="lMsg" role="status"></p>
+    <p class="swap">New here?<button type="button" id="toSignup">Create an account</button></p>
   </form>
+  <form class="lcard" id="signupForm" hidden>
+    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#f2601f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Create an account</h2>
+    <p>For coworkers. Once you sign up, the person who runs this map approves you before you can see the rigs.</p>
+    <label for="sName">Your name</label><input class="fld" id="sName" type="text" autocomplete="name" required maxlength="80">
+    <label for="sEmail">Email</label><input class="fld" id="sEmail" type="email" autocomplete="username" required>
+    <label for="sPass">Password</label><input class="fld" id="sPass" type="password" autocomplete="new-password" required minlength="6">
+    <label for="sPass2">Password again</label><input class="fld" id="sPass2" type="password" autocomplete="new-password" required minlength="6">
+    <button class="btn pri" type="submit" id="sGo">Create account</button>
+    <p class="mnote" id="sMsg" role="status"></p>
+    <p class="swap">Already have an account?<button type="button" id="toLogin">Sign in</button></p>
+  </form>
+  <div class="lcard" id="gateCard" hidden>
+    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#f2601f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Rig Map</h2>
+    <p class="wait" id="gateTitle">Checking your access…</p>
+    <p id="gateText"></p>
+    <div class="row"><button class="btn sm" type="button" id="gateOut">Sign out</button></div>
+  </div>
 </div>
 <div class="modal" id="settings" hidden>
   <div class="mcard" role="dialog" aria-labelledby="setTitle">
     <h2><span id="setTitle">Settings</span><button class="x" id="setClose" type="button" aria-label="Close">×</button></h2>
     <p id="setWho"></p>
+    <div id="peopleSec" hidden>
+      <h3>People</h3>
+      <p>Coworkers who create an account show up here. Approve them to give them the map; remove access any time.</p>
+      <ul class="people" id="people"></ul>
+    </div>
     <h3>Mapbox token</h3>
     <p>Used for driving routes and exact address matches. It's stored in your Firebase project, so you only enter it once.</p>
     <div class="row"><input class="fld" id="mbTok" type="text" spellcheck="false" autocomplete="off" placeholder="pk.…"><button class="btn sm" id="mbSave" type="button">Save</button></div>
     <p class="mnote" id="mbMsg"></p>
+    <p class="mnote" id="mbAdminOnly" hidden>Only the map's admin can change this.</p>
     <h3>Import from the Claude version</h3>
     <p>In the Claude version, click “Copy list as CSV”, then paste it here. Names, notes, rig on/off and addresses come across.</p>
     <textarea id="impText" placeholder="Name,Rig,Latitude,Longitude,County/State,Address,Notes"></textarea>
@@ -618,9 +654,10 @@ async function writeDoc(id){
   if (again) writeDoc(id);
 }
 // pins that Firebase hasn't accepted yet stay on this device until they sync
-const UNS = 'rigmap.unsynced';
-function unsGet(){ try { return JSON.parse(localStorage.getItem(UNS) || '{}'); } catch (e) { return {}; } }
-function unsSet(o){ try { localStorage.setItem(UNS, JSON.stringify(o)); } catch (e) {} }
+let curUid = '';
+const unsKey = () => 'rigmap.unsynced.' + (curUid || 'local');
+function unsGet(){ try { return JSON.parse(localStorage.getItem(unsKey()) || '{}'); } catch (e) { return {}; } }
+function unsSet(o){ try { localStorage.setItem(unsKey(), JSON.stringify(o)); } catch (e) {} }
 function unsMark(id){ const u = unsGet(), d = rigs.get(id); u[id] = d ? clean(d) : null; unsSet(u); }
 function unsClear(id){ const u = unsGet(); if (id in u) { delete u[id]; unsSet(u); } }
 function fbErrText(e){
@@ -664,29 +701,119 @@ async function connect(){
     catch (e) { fbDb = FB.initializeFirestore(fbApp, {}); }
   } catch (e) { say('Couldn’t start sync. Your pins are kept on this device for now.', 'err'); startLocal(); return; }
   FB.onAuthStateChanged(fbAuth, user => {
-    if (unsubRigs) { unsubRigs(); unsubRigs = null; } if (unsubCfg) { unsubCfg(); unsubCfg = null; }
-    if (!user) { mode = 'loading'; rigs = new Map(); renderList(); $('login').hidden = false; setSync('Signed out'); setTimeout(() => $('lEmail').focus(), 50); return; }
-    $('login').hidden = true; $('setWho').textContent = `Signed in as ${user.email || 'you'}.`;
-    mode = 'db'; col = fbCol(); setSync('Connecting…');
-    unsubCfg = FB.onSnapshot(FB.doc(fbDb, 'config', 'app'), d => { const t = (d.exists() && d.data().mapboxToken) || ''; setToken(t); }, () => {});
-    let first = true, retried = false;
-    const t = setTimeout(() => setSync('Offline: showing saved copy'), 10000);
-    unsubRigs = col.onSnapshot(snap => {
-      if (!snap.metadata.fromCache) { clearTimeout(t); setSync(snap.metadata.hasPendingWrites ? 'Syncing…' : 'Synced');
-        if (!retried) { retried = true; setTimeout(() => { for (const id in unsGet()) queueSave(id, 0); }, 300); } }
-      const next = new Map();
-      for (const doc of snap.docs) { const d = doc.data(); if (d && isFinite(d.lat) && isFinite(d.lng)) next.set(doc.id, clean(d)); }
-      for (const id of new Set([...timers.keys(), ...writing.keys()])) { if (rigs.has(id)) next.set(id, rigs.get(id)); else next.delete(id); }   // keep unsaved local changes
-      const uns = unsGet(); for (const id in uns) { if (uns[id]) next.set(id, clean(uns[id])); else next.delete(id); }
-      rigs = next;
-      if (selId && !rigs.has(selId)) closeCard();
-      renderList(); if (selId) fillCard(true);
-      if (first && rigs.size) { first = false; fitAll(); }
-    }, e => { clearTimeout(t); setSync('Not syncing'); say(fbErrText(e), 'err');
-      // still show pins kept on this device
-      const uns = unsGet(); for (const id in uns) if (uns[id]) rigs.set(id, clean(uns[id])); renderList(); });
+    stopData(); if (unsubMe) { unsubMe(); unsubMe = null; } me = null;
+    if (!user) { curUid = ''; mode = 'loading'; showView('login'); setSync('Signed out'); setTimeout(() => $('lEmail').focus(), 50); return; }
+    curUid = user.uid;
+    showView('gate'); gate('Checking your access…', '');
+    unsubMe = FB.onSnapshot(FB.doc(fbDb, 'users', user.uid), { includeMetadataChanges: true }, d => {
+      if (!d.exists()) { if (!d.metadata.fromCache) ensureProfile(user); return; }
+      me = d.data();
+      if (me.approved === true) { $('login').hidden = true; startData(user); }
+      else { stopData(); showView('gate');
+        if (me.removed) gate('Your access to this map was removed.', 'If that’s a mistake, ask the person who runs the map to approve you again.');
+        else gate('Waiting for approval', `Thanks${me.name ? ', ' + me.name : ''}. The person who runs this map needs to approve you. This screen opens the map by itself as soon as they do.`); }
+    }, e => { showView('gate'); gate('Couldn’t check your access.', fbErrText(e)); });
   });
 }
+let me = null, unsubMe = null, unsubUsers = null, dataOn = false, pendingName = '', ensuring = false;
+function showView(v){ $('login').hidden = false; $('loginForm').hidden = v !== 'login'; $('signupForm').hidden = v !== 'signup'; $('gateCard').hidden = v !== 'gate'; }
+function gate(title, text){ $('gateTitle').textContent = title; $('gateText').textContent = text; }
+async function ensureProfile(user){
+  if (ensuring) return; ensuring = true;
+  const name = (pendingName || (user.email || '').split('@')[0] || 'Coworker').slice(0, 80), email = user.email || '', now = Date.now();
+  try {
+    const owner = await FB.getDoc(FB.doc(fbDb, 'meta', 'owner'));
+    if (!owner.exists()) {
+      // first person to open this version runs the map
+      const b = FB.writeBatch(fbDb);
+      b.set(FB.doc(fbDb, 'users', user.uid), { name, email, approved: true, admin: true, removed: false, created: now });
+      b.set(FB.doc(fbDb, 'meta', 'owner'), { uid: user.uid, email });
+      await b.commit();
+      say('You’re set up as the admin of this map. Coworkers who sign up will show up in Settings → People.', 'ok');
+    } else {
+      await FB.setDoc(FB.doc(fbDb, 'users', user.uid), { name, email, approved: false, admin: false, removed: false, created: now });
+    }
+  } catch (e) { gate('Couldn’t set up your account.', fbErrText(e)); }
+  ensuring = false; pendingName = '';
+}
+function stopData(){
+  if (unsubRigs) { unsubRigs(); unsubRigs = null; } if (unsubCfg) { unsubCfg(); unsubCfg = null; } if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+  if (dataOn) { dataOn = false; rigs = new Map(); closeCard(); renderList(); }
+  $('peopleSec').hidden = true; setPending(0);
+}
+function startData(user){
+  $('setWho').textContent = `Signed in as ${me.name || user.email}${me.name && user.email ? ' (' + user.email + ')' : ''}.${me.admin ? ' You’re the admin.' : ''}`;
+  $('peopleSec').hidden = !me.admin; $('mbTok').disabled = !me.admin; $('mbSave').hidden = !me.admin; $('mbAdminOnly').hidden = !!me.admin;
+  if (me.admin && !unsubUsers) watchPeople();
+  if (!me.admin && unsubUsers) { unsubUsers(); unsubUsers = null; }
+  if (dataOn) return;
+  dataOn = true; mode = 'db'; col = fbCol(); setSync('Connecting…');
+  unsubCfg = FB.onSnapshot(FB.doc(fbDb, 'config', 'app'), d => { const t = (d.exists() && d.data().mapboxToken) || ''; setToken(t); }, () => {});
+  let first = true, retried = false;
+  const t = setTimeout(() => setSync('Offline: showing saved copy'), 10000);
+  unsubRigs = col.onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { clearTimeout(t); setSync(snap.metadata.hasPendingWrites ? 'Syncing…' : 'Synced');
+      if (!retried) { retried = true; setTimeout(() => { for (const id in unsGet()) queueSave(id, 0); }, 300); } }
+    const next = new Map();
+    for (const doc of snap.docs) { const d = doc.data(); if (d && isFinite(d.lat) && isFinite(d.lng)) next.set(doc.id, clean(d)); }
+    for (const id of new Set([...timers.keys(), ...writing.keys()])) { if (rigs.has(id)) next.set(id, rigs.get(id)); else next.delete(id); }   // keep unsaved local changes
+    const uns = unsGet(); for (const id in uns) { if (uns[id]) next.set(id, clean(uns[id])); else next.delete(id); }
+    rigs = next;
+    if (selId && !rigs.has(selId)) closeCard();
+    renderList(); if (selId) fillCard(true);
+    if (first && rigs.size) { first = false; fitAll(); }
+  }, e => { clearTimeout(t); setSync('Not syncing'); say(fbErrText(e), 'err');
+    const uns = unsGet(); for (const id in uns) if (uns[id]) rigs.set(id, clean(uns[id])); renderList(); });
+}
+function setPending(n){
+  $('setBtn').textContent = 'Settings';
+  if (n) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = n; b.setAttribute('aria-label', `${n} waiting for approval`); $('setBtn').append(b); }
+}
+let toldPending = false;
+function watchPeople(){
+  unsubUsers = FB.onSnapshot(FB.collection(fbDb, 'users'), snap => {
+    const ppl = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const pend = ppl.filter(u => !u.approved && !u.removed);
+    setPending(pend.length);
+    if (pend.length && !toldPending) { toldPending = true; say(`${pend.length} coworker${pend.length === 1 ? ' is' : 's are'} waiting for approval in Settings → People.`, 'ok'); }
+    const rank = u => (!u.approved && !u.removed) ? 0 : u.approved ? 1 : 2;
+    ppl.sort((a, b) => rank(a) - rank(b) || String(a.name || a.email).localeCompare(String(b.name || b.email)));
+    const ul = $('people'); ul.textContent = '';
+    for (const u of ppl) {
+      const li = document.createElement('li'), who = document.createElement('span'), nm = document.createElement('b'), em = document.createElement('small'), tag = document.createElement('span');
+      who.className = 'who'; nm.textContent = u.name || u.email || 'Coworker'; em.textContent = u.email || ''; who.append(nm, em);
+      const st = u.admin ? 'Admin' : u.approved ? 'Approved' : u.removed ? 'Removed' : 'Waiting';
+      tag.className = 'tag' + (st === 'Waiting' ? ' pend' : ''); tag.textContent = st;
+      li.append(who, tag);
+      if (u.id !== curUid && !u.admin) {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm' + (u.approved ? ' danger' : '');
+        btn.textContent = u.approved ? 'Remove access' : 'Approve';
+        btn.onclick = async () => { btn.disabled = true;
+          try { await FB.updateDoc(FB.doc(fbDb, 'users', u.id), u.approved ? { approved: false, removed: true } : { approved: true, removed: false }); }
+          catch (e) { say(fbErrText(e), 'err'); btn.disabled = false; } };
+        li.append(btn);
+      }
+      ul.append(li);
+    }
+  }, e => { $('people').textContent = ''; say(fbErrText(e), 'err'); });
+}
+$('toSignup').onclick = () => { showView('signup'); $('sEmail').value = $('lEmail').value; setTimeout(() => $('sName').focus(), 30); };
+$('toLogin').onclick = () => { showView('login'); $('lEmail').value = $('sEmail').value; };
+$('gateOut').onclick = async () => { try { await FB.signOut(fbAuth); } catch (e) {} };
+$('signupForm').addEventListener('submit', async e => {
+  e.preventDefault(); const m = $('sMsg'); m.className = 'mnote err';
+  if ($('sPass').value !== $('sPass2').value) { m.textContent = 'The two passwords don’t match.'; return; }
+  $('sGo').disabled = true; m.className = 'mnote'; m.textContent = 'Creating your account…';
+  pendingName = $('sName').value.trim();
+  try { await FB.createUserWithEmailAndPassword(fbAuth, $('sEmail').value.trim(), $('sPass').value); $('sPass').value = $('sPass2').value = ''; m.textContent = ''; }
+  catch (err) { const c = err && err.code || ''; pendingName = ''; m.className = 'mnote err';
+    m.textContent = /email-already-in-use/.test(c) ? 'There’s already an account with that email. Sign in instead.'
+      : /weak-password/.test(c) ? 'Use a password with at least 6 characters.'
+      : /invalid-email/.test(c) ? 'That email address doesn’t look right.'
+      : /admin-restricted|operation-not-allowed/.test(c) ? 'New accounts are turned off right now. Ask the person who runs this map to turn them on.'
+      : /network/.test(c) ? 'No connection. Check your signal and try again.' : 'Couldn’t create the account. Try again.'; }
+  $('sGo').disabled = false;
+});
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault(); $('lGo').disabled = true; $('lMsg').textContent = 'Signing in…'; $('lMsg').className = 'mnote';
   try { await FB.signInWithEmailAndPassword(fbAuth, $('lEmail').value.trim(), $('lPass').value); $('lPass').value = ''; $('lMsg').textContent = ''; }

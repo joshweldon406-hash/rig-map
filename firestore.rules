@@ -1,9 +1,39 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only people with an account in this Firebase project (you add them in Authentication → Users) can read or change anything.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function signedIn() { return request.auth != null; }
+    function myDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function approved() { return signedIn() && exists(myDoc()) && get(myDoc()).data.approved == true; }
+    function isAdmin() { return signedIn() && exists(myDoc()) && get(myDoc()).data.admin == true; }
+    function ownerDoc() { return /databases/$(database)/documents/meta/owner; }
+
+    // The first account to open the app becomes the admin (one time only).
+    match /meta/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && !exists(ownerDoc())
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(myDoc()).data.admin == true;
+    }
+
+    // Everyone gets a profile; new people start unapproved. Only the admin approves or removes.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && (
+        (request.resource.data.approved == false && request.resource.data.admin == false)
+        || (request.resource.data.approved == true && request.resource.data.admin == true
+            && !exists(ownerDoc()) && getAfter(ownerDoc()).data.uid == uid));
+      allow update, delete: if isAdmin() && uid != request.auth.uid;
+    }
+
+    // The map itself: approved coworkers only.
+    match /rigs/{id} {
+      allow read, write: if approved();
+    }
+
+    // Mapbox token: approved people can use it, only the admin can change it.
+    match /config/{id} {
+      allow read: if approved();
+      allow write: if isAdmin();
     }
   }
 }
