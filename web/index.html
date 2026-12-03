@@ -1459,7 +1459,13 @@ $('appBtn').onclick = async () => {
   if (APK_URL) { const a = document.createElement('a'); a.href = APK_URL; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
     say('Downloading the app. Open the file when it finishes and allow installs from this source if Android asks.', 'ok'); }
 };
-if ('serviceWorker' in navigator && !isNative && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !isNative && location.protocol === 'https:') {
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  // when a new release takes over, reload once so it shows right away
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); }).catch(() => {});
+}
 $('verLine').textContent = `Version ${window.RIGMAP_VERSION || 'dev'}`;
 
 window.__parse = parseOne; window.__geo = t => geocode(t); window.__findPlaces = findPlaces;
