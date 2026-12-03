@@ -65,9 +65,13 @@ button{cursor:pointer}
 .pin text{font:600 12.5px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3.5px;stroke-linejoin:round;display:none;pointer-events:none}
 .labels .pin text{display:block}.labels .pin.sel text{display:none}
 .placing #map{cursor:crosshair}
-.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
-.ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 3px #0002}
+.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:4}
+.ctl button{min-width:44px;height:44px;padding:0 11px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:flex-end;box-shadow:0 1px 3px #0002}
+.ctl .ic{width:20px;display:grid;place-items:center;flex:none}
 .ctl button svg{width:20px;height:20px}
+.ctl .tip{max-width:0;overflow:hidden;white-space:nowrap;font:600 14px Barlow,system-ui,sans-serif;opacity:0;margin-right:0;transition:max-width .2s,opacity .15s,margin .2s}
+@media (hover:hover){.ctl button:hover .tip{max-width:200px;opacity:1;margin-right:8px}}
+.ctl button:focus-visible .tip{max-width:200px;opacity:1;margin-right:8px}
 .ctl button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:15px;display:none;white-space:nowrap}
 .placing .hint{display:block}
@@ -83,7 +87,27 @@ button{cursor:pointer}
 .near .muted{color:var(--muted);font-weight:400}
 .mlab{font:700 13px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round;text-anchor:middle}
 .mpanel{position:absolute;left:10px;top:10px;z-index:5;width:min(370px,calc(100% - 76px));background:var(--panel);border:1px solid var(--rule);border-radius:12px;box-shadow:0 8px 24px #0003;padding:10px 12px;display:none}
-.measuring .mpanel{display:block}
+.measuring #mpanel,.planning #ppanel{display:block}
+.planning #map,.planning .pin{cursor:crosshair}
+.pp{max-height:calc(100% - 20px);overflow:auto}
+.pp.mini #pstep,.pp.mini #pstops,.pp.mini .pres ol,.pp.mini #pnote{display:none!important}
+.pp.mini .ptot{margin-top:2px}
+.ptitle{font:700 22px/1.1 "Barlow Condensed",Barlow,sans-serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ptitle small{font:500 14px Barlow,system-ui,sans-serif;color:var(--muted)}
+.pstep{margin:4px 0 0;font-size:15px}
+.pstops{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.pstops li{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--rule)}
+.pstops li span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pstops li button{border:0;background:none;color:var(--muted);font-size:18px;width:32px;height:32px;border-radius:6px;flex:none}
+.pstops li button:hover{background:var(--bg);color:var(--ink)}
+.pk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px Barlow,system-ui,sans-serif;flex:none;background:var(--ink);color:var(--bg)}
+.pk.s{background:#2f8f4e;color:#fff}.pk.e{background:#b3261e;color:#fff}.pk.st{background:var(--acc);color:#fff}
+.pres ol{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
+.pres li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 10px;padding:6px 0;border-top:1px solid var(--rule)}
+.pres li b{font-weight:600}.pres li small{grid-column:2;color:var(--muted);font-size:13px}
+.ptot{margin-top:8px;font-size:15px}.ptot b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:24px}
+.pbadge circle{stroke:#fff;stroke-width:2}
+.pbadge text{font:700 11px Barlow,system-ui,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .mtot{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-size:28px;line-height:1.1}
 .mtot small{font:500 14px Barlow,system-ui,sans-serif;color:var(--muted)}
 .mlegs{list-style:none;margin:6px 0 0;padding:0;max-height:120px;overflow:auto;font-size:14px}
@@ -230,7 +254,7 @@ button{cursor:pointer}
 <main class="wrap">
   <section class="mapbox" id="mapbox" aria-label="Map of rig locations">
     <svg id="map" viewBox="0 0 975 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="United States map with rig pins">
-      <g id="zg"><path class="land" id="land"/><path class="counties" id="counties"/><path class="states" id="states"/><path class="nation" id="nation"/><g id="meas"></g><g id="pins"></g></g>
+      <g id="zg"><path class="land" id="land"/><path class="counties" id="counties"/><path class="states" id="states"/><path class="nation" id="nation"/><g id="plan"></g><g id="meas"></g><g id="pins"></g></g>
     </svg>
     <div class="loading" id="loading">Loading map…</div>
     <div class="hint">Click the map to drop a pin · Esc to cancel</div>
@@ -240,12 +264,26 @@ button{cursor:pointer}
       <p class="mnote" id="mnote" hidden></p>
       <div class="mbtns"><button class="btn sm" id="mundo" type="button">Undo last</button><button class="btn sm" id="mclear" type="button">Clear</button><button class="btn sm" id="mdone" type="button">Done</button></div>
     </div>
+    <div class="mpanel pp" id="ppanel" aria-live="polite">
+      <div class="ptitle"><span>Plan a route</span><small id="pcount"></small><button class="linkbtn plain" id="pmin" type="button" style="margin-left:auto">Hide steps</button></div>
+      <p class="pstep" id="pstep"></p>
+      <ul class="pstops" id="pstops"></ul>
+      <div class="pres" id="pres" hidden></div>
+      <p class="mnote" id="pnote" hidden></p>
+      <div class="mbtns" id="pbtns">
+        <button class="btn sm" id="pround" type="button">Round trip</button>
+        <button class="btn sm" id="pundo" type="button">Undo last</button>
+        <button class="btn sm" id="pclear" type="button">Clear</button>
+        <button class="btn sm pri" id="pdone" type="button" style="height:40px">Done</button>
+      </div>
+    </div>
     <div class="ctl">
-      <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
-      <button id="zout" title="Zoom out" aria-label="Zoom out">−</button>
-      <button id="zfit" title="Fit all pins" aria-label="Fit all pins"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
-      <button id="zmeas" title="Driving distance in miles" aria-label="Driving distance in miles" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="4.5" cy="15.5" r="2.2"/><circle cx="15.5" cy="4.5" r="2.2"/><path d="M6.6 15.2h5.4a2.6 2.6 0 0 0 0-5.2H8a2.6 2.6 0 0 1 0-5.2h5.4"/></svg></button>
-      <button id="zplace" title="Drop a pin by clicking the map" aria-label="Drop a pin by clicking the map" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M10 19c-1-3-5-5.5-5-9.5a5 5 0 0 1 10 0c0 4-4 6.5-5 9.5z" fill="currentColor"/><circle cx="10" cy="9.5" r="1.8" fill="var(--panel)"/></svg></button>
+      <button id="zin" aria-label="Zoom in"><span class="tip">Zoom in</span><span class="ic">+</span></button>
+      <button id="zout" aria-label="Zoom out"><span class="tip">Zoom out</span><span class="ic">−</span></button>
+      <button id="zfit" aria-label="Fit all pins"><span class="tip">Fit all pins</span><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></span></button>
+      <button id="zmeas" aria-label="Driving distance in miles" aria-pressed="false"><span class="tip">Driving distance</span><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="4.5" cy="15.5" r="2.2"/><circle cx="15.5" cy="4.5" r="2.2"/><path d="M6.6 15.2h5.4a2.6 2.6 0 0 0 0-5.2H8a2.6 2.6 0 0 1 0-5.2h5.4"/></svg></span></button>
+      <button id="zplan" aria-label="Plan a route" aria-pressed="false"><span class="tip">Plan a route</span><span class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V3"/><path d="M4 3.5h9l-2 3 2 3H4"/><circle cx="15" cy="15" r="2"/><path d="M6.5 15h6"/></svg></span></button>
+      <button id="zplace" aria-label="Drop a pin by clicking the map" aria-pressed="false"><span class="tip">Drop a pin</span><span class="ic"><svg viewBox="0 0 20 20"><path d="M10 19c-1-3-5-5.5-5-9.5a5 5 0 0 1 10 0c0 4-4 6.5-5 9.5z" fill="currentColor"/><circle cx="10" cy="9.5" r="1.8" fill="var(--panel)"/></svg></span></button>
     </div>
     <div class="card" id="card" role="dialog" aria-label="Rig details">
       <div class="cardh"><input class="nameIn" id="name" type="text" placeholder="Unnamed rig" aria-label="Rig name"><button class="x" id="close" type="button" aria-label="Close" title="Close (Esc)">×</button></div>
@@ -424,7 +462,7 @@ function sizePins(){
   pinsG.selectAll('g.pin').each(function(){ const d = rigs.get(this.dataset.id); if (!d) return;
     const p = projection([d.lng, d.lat]) || [-999, -999];
     this.setAttribute('transform', `translate(${p[0]},${p[1]}) scale(${s * (this.classList.contains('sel') ? 1.25 : 1)})`); });
-  d3.selectAll('#meas g.ms').each(function(){ this.setAttribute('transform', `translate(${this.dataset.x},${this.dataset.y}) scale(${s})`); });
+  d3.selectAll('#meas g.ms, #plan g.ms').each(function(){ this.setAttribute('transform', `translate(${this.dataset.x},${this.dataset.y}) scale(${s})`); });
 }
 new ResizeObserver(() => { sizePins(); placeCard(); }).observe($('map'));
 
@@ -436,7 +474,7 @@ function drawPins(){
   en.append('path').attr('d', 'M0 0C-1.6-5-7-8.6-7-14.2a7 7 0 1 1 14 0C7-8.6 1.6-5 0 0z');
   en.append('circle').attr('cy', -14.2).attr('r', 2.6);
   en.append('text').attr('x', 9).attr('y', -16);
-  en.on('click', (e, d) => { e.stopPropagation(); if (measuring) { const r = rigs.get(d[0]); if (r) addMPoint({ lat: r.lat, lng: r.lng, label: r.name || 'Unnamed rig', id: d[0] }); return; } openCard(d[0], true); })
+  en.on('click', (e, d) => { e.stopPropagation(); if (planning) { const r = rigs.get(d[0]); if (r) addPlanPoint({ lat: r.lat, lng: r.lng, label: r.name || 'Unnamed rig', id: d[0] }); return; } if (measuring) { const r = rigs.get(d[0]); if (r) addMPoint({ lat: r.lat, lng: r.lng, label: r.name || 'Unnamed rig', id: d[0] }); return; } openCard(d[0], true); })
     .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(d[0], true); $('name').focus(); } });
   const all = en.merge(sel);
   all.classed('notrig', d => d[1].isRig === false).classed('sel', d => d[0] === selId).attr('aria-label', d => d[1].name || 'Unnamed rig');
@@ -451,6 +489,17 @@ function zoomTo(t, ms = 650){
 function focusPoint(p, kk){
   const c = $('card'), lift = c.classList.contains('on') && $('mapbox').getBoundingClientRect().width < 560 ? unit() * c.offsetHeight / 2 : 0;
   zoomTo(d3.zoomIdentity.translate(W/2 - kk*p[0], H/2 - lift - kk*p[1]).scale(kk)); }
+// zoom so these points fill the part of the map the panel doesn't cover
+function fitBeside(list, panel){
+  const pts = list.map(p => projection([p.lng, p.lat])).filter(Boolean); if (!pts.length) return;
+  const r = $('map').getBoundingClientRect(), u = unit(), pr = panel.getBoundingClientRect();
+  const ox = (r.width - W / u) / 2, oy = (r.height - H / u) / 2, narrow = r.width < 600;
+  const L = narrow ? 24 : pr.right - r.left + 24, T = narrow ? pr.bottom - r.top + 24 : 40, R = r.width - 70, B = r.height - 30;
+  const vx0 = (L - ox) * u, vx1 = (R - ox) * u, vy0 = (T - oy) * u, vy1 = (B - oy) * u;
+  const [x0, x1] = d3.extent(pts, p => p[0]), [y0, y1] = d3.extent(pts, p => p[1]);
+  const kk = Math.max(1, Math.min(40, Math.min((vx1 - vx0) / Math.max(x1 - x0, 0.5), (vy1 - vy0) / Math.max(y1 - y0, 0.5)) * 0.9));
+  zoomTo(d3.zoomIdentity.translate((vx0 + vx1) / 2 - kk * (x0 + x1) / 2, (vy0 + vy1) / 2 - kk * (y0 + y1) / 2).scale(kk));
+}
 function fitAll(){
   const pts = [...rigs.values()].map(d => projection([d.lng, d.lat])).filter(Boolean);
   if (!pts.length) return zoomTo(d3.zoomIdentity);
@@ -507,7 +556,7 @@ function routeErr(e){
 function retryFailed(){ for (const [k, p] of routeCache) if (p.state === 'err') routeCache.delete(k); drawMeasure(); if ($('near').open) loadNear(); }
 let measuring = false, mpts = [];
 function setMeasuring(on){
-  measuring = on; if (on) { setPlacing(false); closeCard(); } else mpts = [];
+  measuring = on; if (on) { setPlacing(false); if (planning) setPlanning(false); closeCard(); } else mpts = [];
   $('mapbox').classList.toggle('measuring', on); $('zmeas').setAttribute('aria-pressed', on); drawMeasure();
 }
 function addMPoint(pt){ const last = mpts[mpts.length - 1]; if (last && last.lat === pt.lat && last.lng === pt.lng) return; mpts.push(pt); drawMeasure(); }
@@ -550,6 +599,167 @@ function drawMeasure(){
   sizePins();
 }
 $('zmeas').onclick = () => setMeasuring(!measuring);
+
+/* ---------- plan a route: start, end, stops -> fastest order ---------- */
+let planning = false, plan = { start: null, end: null, round: false, stops: [], result: null, busy: false };
+function setPlanning(on){
+  planning = on; if (on) { setPlacing(false); if (measuring) setMeasuring(false); closeCard(); }
+  else plan = { start: null, end: null, round: false, stops: [], result: null, busy: false };
+  $('mapbox').classList.toggle('planning', on); $('zplan').setAttribute('aria-pressed', on);
+  $('ppanel').classList.remove('mini'); $('pmin').textContent = 'Hide steps'; drawPlan();
+}
+const samePt = (a, b) => a && b && Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lng - b.lng) < 1e-6;
+function addPlanPoint(pt){
+  if (plan.busy) return;
+  if (plan.result) { plan.result = null; }                       // editing after a plan: start over on the order
+  if (!plan.start) plan.start = pt;
+  else if (!plan.end && !plan.round) { plan.end = pt; if (samePt(pt, plan.start)) { plan.end = null; plan.round = true; } }
+  else if (![plan.start, plan.end, ...plan.stops].some(q => samePt(q, pt))) plan.stops.push(pt);
+  drawPlan();
+}
+function planPts(){ return plan.round ? [plan.start, ...plan.stops] : [plan.start, ...plan.stops, plan.end]; }
+// straight-line order: nearest neighbour then 2-opt, start (and end) fixed
+function heuristicOrder(start, stops, end){
+  const rest = stops.slice(), order = []; let cur = start;
+  while (rest.length) { let bi = 0; rest.forEach((q, i) => { if (miles(cur, q) < miles(cur, rest[bi])) bi = i; }); cur = rest.splice(bi, 1)[0]; order.push(cur); }
+  const fin = end || start, cost = o => { let c = 0, p = start; for (const q of o) { c += miles(p, q); p = q; } return c + miles(p, fin); };
+  let better = true, guard = 0;
+  while (better && guard++ < 200) { better = false;
+    for (let i = 0; i < order.length - 1; i++) for (let j = i + 1; j < order.length; j++) {
+      const t = order.slice(0, i).concat(order.slice(i, j + 1).reverse(), order.slice(j + 1));
+      if (cost(t) + 1e-9 < cost(order)) { order.splice(0, order.length, ...t); better = true; } } }
+  return order;
+}
+const ll = p => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
+async function solvePlan(){
+  const start = plan.start, end = plan.round ? null : plan.end, stops = plan.stops;
+  const n = 1 + stops.length + (end ? 1 : 0);
+  // 1) Mapbox Optimization: best order on real roads (up to 12 points)
+  if (mbToken && stops.length && n <= 12) {
+    try {
+      const pts = planPts();
+      const j = await mbFetch(`https://api.mapbox.com/optimized-trips/v1/mapbox/driving/${pts.map(ll).join(';')}?source=first&destination=${plan.round ? 'any' : 'last'}&roundtrip=${plan.round}&geometries=geojson&overview=simplified`);
+      if (j && j.code === 'Ok' && j.trips && j.trips[0]) {
+        const t = j.trips[0], idx = pts.map((p, i) => i).sort((a, b) => j.waypoints[a].waypoint_index - j.waypoints[b].waypoint_index);
+        const seq = idx.map(i => pts[i]); if (plan.round) seq.push(start);
+        return { seq, legs: t.legs.map(l => ({ mi: l.distance / 1609.344, sec: l.duration })), geom: t.geometry && t.geometry.coordinates, how: 'mapbox' };
+      }
+    } catch (e) { if (e && (e.code === 'bad_token' || e.code === 'offline')) plan.err = e; }
+  }
+  // 2) our own order, real road miles from Mapbox Directions (up to 25 points)
+  const order = heuristicOrder(start, stops, end), seq = [start, ...order, end || start];
+  if (mbToken && seq.length <= 25 && !plan.err) {
+    try {
+      const j = await mbFetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${seq.map(ll).join(';')}?geometries=geojson&overview=simplified`);
+      const r = j && j.code === 'Ok' && j.routes && j.routes[0];
+      if (r) return { seq, legs: r.legs.map(l => ({ mi: l.distance / 1609.344, sec: l.duration })), geom: r.geometry && r.geometry.coordinates, how: n > 12 ? 'big' : 'directions' };
+    } catch (e) { plan.err = plan.err || e; }
+  }
+  // 3) straight lines only
+  const legs = []; for (let i = 1; i < seq.length; i++) legs.push({ mi: miles(seq[i - 1], seq[i]), sec: 0 });
+  return { seq, legs, geom: null, how: 'line' };
+}
+$('pdone').onclick = async () => {
+  if (plan.result) { setPlanning(false); return; }                 // second Done closes the planner
+  if (!plan.start) { setPlanning(false); return; }
+  if (!plan.end && !plan.round) { $('pstep').textContent = 'Pick where you’ll finish first, or tap Round trip.'; return; }
+  if (plan.round && !plan.stops.length) { $('pstep').textContent = 'Add at least one rig to visit for a round trip.'; return; }
+  plan.busy = true; plan.err = null; drawPlan();
+  try { plan.result = await solvePlan(); } catch (e) { plan.result = null; $('pnote').hidden = false; $('pnote').textContent = 'Couldn’t plan the route. Try again.'; }
+  plan.busy = false; drawPlan();
+  if (plan.result) {
+    if ($('map').getBoundingClientRect().width < 600) { $('ppanel').classList.add('mini'); $('pmin').textContent = 'Show steps'; }
+    fitBeside(plan.result.seq, $('ppanel')); }
+};
+$('zplan').onclick = () => setPlanning(!planning);
+$('pmin').onclick = () => { const m = $('ppanel').classList.toggle('mini'); $('pmin').textContent = m ? 'Show steps' : 'Hide steps'; };
+$('pround').onclick = () => { if (plan.busy) return; plan.result = null; plan.round = !plan.round; if (plan.round) plan.end = null; drawPlan(); };
+$('pundo').onclick = () => { if (plan.busy) return; plan.result = null;
+  if (plan.stops.length) plan.stops.pop(); else if (plan.end) plan.end = null; else if (plan.round) plan.round = false; else plan.start = null; drawPlan(); };
+$('pclear').onclick = () => { if (plan.busy) return; plan = { start: null, end: null, round: false, stops: [], result: null, busy: false }; drawPlan(); };
+function planText(){
+  const r = plan.result; if (!r) return '';
+  const last = r.seq.length - 1, lines = [`Start at ${r.seq[0].label}.`];
+  for (let i = 1; i <= last; i++) {
+    const g = r.legs[i - 1] || { mi: 0, sec: 0 }, leg = `${fmtMi(g.mi)}${g.sec ? ', ' + fmtDur(g.sec) : ''}`;
+    lines.push(i === last ? `Finish: drive ${leg} ${plan.round ? 'back to' : 'to'} ${r.seq[i].label}.` : `${i}. Drive ${leg} to ${r.seq[i].label}.`);
+  }
+  const mi = r.legs.reduce((a, g) => a + g.mi, 0), sec = r.legs.reduce((a, g) => a + g.sec, 0);
+  lines.push(`Total: ${fmtMi(mi)}${sec ? ', about ' + fmtDur(sec) + ' of driving' : ' (straight line)'}.`);
+  return lines.join('\n');
+}
+function gmapsUrl(){
+  const r = plan.result; if (!r) return '';
+  const q = p => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`, mid = r.seq.slice(1, -1);
+  return `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${q(r.seq[0])}&destination=${q(r.seq[r.seq.length - 1])}${mid.length ? '&waypoints=' + encodeURIComponent(mid.map(q).join('|')) : ''}`;
+}
+function drawPlan(){
+  const g = d3.select('#plan'); g.selectAll('*').remove();
+  const r = plan.result, ul = $('pstops'), res = $('pres'), note = $('pnote');
+  $('pdone').disabled = !!plan.busy;
+  ul.textContent = ''; res.textContent = ''; note.hidden = true; note.className = 'mnote';
+  const badge = (p, txt, cls) => { const xy = projection([p.lng, p.lat]); if (!xy) return;
+    const b = g.append('g').attr('class', 'ms pbadge').attr('data-x', xy[0]).attr('data-y', xy[1]);
+    b.append('circle').attr('r', 10).attr('fill', cls === 's' ? '#2f8f4e' : cls === 'e' ? '#b3261e' : cls === 'st' ? '#f2601f' : '#1b2124').attr('cy', 12);
+    b.append('text').attr('y', 12).text(txt); };
+  if (r) {
+    if (r.geom && r.geom.length > 1) { const gj = { type: 'LineString', coordinates: r.geom };
+      g.append('path').attr('class', 'rcase').attr('d', geoPath(gj)); g.append('path').attr('class', 'rline').attr('d', geoPath(gj)); }
+    else g.append('path').attr('class', 'mline').attr('d', geoPath({ type: 'LineString', coordinates: r.seq.map(p => [p.lng, p.lat]) }));
+    const last = r.seq.length - 1;
+    r.seq.forEach((p, i) => { if (i === last && plan.round) return; badge(p, i === 0 ? (plan.round ? 'S/E' : 'S') : i === last ? 'E' : String(i), i === 0 ? 's' : i === last ? 'e' : 'st'); });
+    $('pstep').textContent = 'Here’s the fastest order:'; $('pcount').textContent = '';
+    const ol = document.createElement('ol');
+    const row = (key, cls, title, sub) => { const li = document.createElement('li'), k = document.createElement('span'), t = document.createElement('span'), b = document.createElement('b');
+      k.className = 'pk ' + cls; k.textContent = key; b.textContent = title; t.append(b); li.append(k, t);
+      if (sub) { const sm = document.createElement('small'); sm.textContent = sub; li.append(sm); } ol.append(li); };
+    row(plan.round ? 'S' : 'S', 's', `Start at ${r.seq[0].label}`, '');
+    for (let i = 1; i <= last; i++) { const leg = r.legs[i - 1] || { mi: 0, sec: 0 };
+      const sub = `${fmtMi(leg.mi)}${leg.sec ? ' · ' + fmtDur(leg.sec) : ' straight line'}`;
+      if (i === last) row('E', 'e', plan.round ? `Back to ${r.seq[i].label}` : `Finish at ${r.seq[i].label}`, sub);
+      else row(String(i), 'st', `${ordinal(i)}: ${r.seq[i].label}`, sub); }
+    res.append(ol);
+    const mi = r.legs.reduce((a, x) => a + x.mi, 0), sec = r.legs.reduce((a, x) => a + x.sec, 0), tot = document.createElement('p'), tb = document.createElement('b');
+    tot.className = 'ptot'; tb.textContent = fmtMi(mi); tot.append('Total ', tb, sec ? ` · about ${fmtDur(sec)} of driving` : ' · straight line'); res.append(tot);
+    const acts = document.createElement('div'); acts.className = 'mbtns';
+    const gm = document.createElement('a'); gm.className = 'btn sm'; gm.style.display = 'inline-flex'; gm.style.alignItems = 'center'; gm.style.textDecoration = 'none'; gm.style.color = 'inherit';
+    gm.href = gmapsUrl(); gm.target = '_blank'; gm.rel = 'noopener'; gm.textContent = 'Open in Google Maps';
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn sm'; cp.textContent = 'Copy plan'; cp.onclick = () => copyText(planText(), 'Route plan copied.');
+    acts.append(gm, cp); res.append(acts);
+    res.hidden = false; ul.hidden = true;
+    note.hidden = false;
+    note.textContent = r.how === 'mapbox' ? 'Fastest order and road miles from Mapbox.'
+      : r.how === 'big' ? 'Over 11 stops, so the order is worked out by distance; road miles from Mapbox.'
+      : r.how === 'directions' ? 'Order worked out by distance; road miles from Mapbox.'
+      : plan.err && plan.err.code === 'offline' ? 'No connection, so this is a straight-line plan.'
+      : plan.err && plan.err.code === 'bad_token' ? 'Mapbox rejected the token in Settings, so this is a straight-line plan.'
+      : !mbToken ? 'Add a Mapbox token in Settings for road miles and the fastest road order. This is a straight-line plan.' : 'Mapbox couldn’t route these points, so this is a straight-line plan.';
+    if (r.seq.length - 2 > 9) note.textContent += ' Google Maps takes up to 9 stops, so open it in parts for longer trips.';
+    $('pround').hidden = true; $('pundo').hidden = true; $('pclear').hidden = false; $('pdone').textContent = 'Done';
+    sizePins(); return;
+  }
+  res.hidden = true; ul.hidden = false;
+  if (plan.start) badge(plan.start, plan.round ? 'S/E' : 'S', 's');
+  if (plan.end) badge(plan.end, 'E', 'e');
+  plan.stops.forEach(p => badge(p, '+', 'st'));
+  const add = (key, cls, label, onX) => { const li = document.createElement('li'), k = document.createElement('span'), n = document.createElement('span');
+    k.className = 'pk ' + cls; k.textContent = key; n.className = 'n'; n.textContent = label; li.append(k, n);
+    if (onX) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove ' + label); x.onclick = onX; li.append(x); } ul.append(li); };
+  if (plan.start) add('S', 's', (plan.round ? 'Start and finish: ' : 'Start: ') + plan.start.label, () => { plan.start = null; plan.round = false; drawPlan(); });
+  if (plan.end) add('E', 'e', 'Finish: ' + plan.end.label, () => { plan.end = null; drawPlan(); });
+  plan.stops.forEach((p, i) => add('+', 'st', p.label, () => { plan.stops.splice(i, 1); drawPlan(); }));
+  $('pstep').textContent = plan.busy ? 'Working out the fastest order…'
+    : !plan.start ? 'Click the pin (or map spot) where you’re starting.'
+    : !plan.end && !plan.round ? 'Now click where you’ll finish, or tap Round trip to end where you started.'
+    : 'Click each rig you need to visit, in any order. Then tap Done.';
+  $('pcount').textContent = plan.stops.length ? `${plan.stops.length} stop${plan.stops.length === 1 ? '' : 's'}` : '';
+  $('pround').hidden = !plan.start || !!plan.end; $('pround').textContent = plan.round ? 'Not a round trip' : 'Round trip';
+  $('pundo').hidden = !plan.start; $('pclear').hidden = !plan.start;
+  $('pdone').textContent = plan.busy ? 'Planning…' : (plan.start && (plan.end || plan.round)) ? 'Done' : 'Close';
+  $('pdone').disabled = plan.busy;
+  sizePins();
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 $('mundo').onclick = () => { mpts.pop(); drawMeasure(); };
 $('mclear').onclick = () => { mpts = []; drawMeasure(); };
 $('mdone').onclick = () => setMeasuring(false);
@@ -585,9 +795,10 @@ function loadNear(){
   });
 }
 $('near').addEventListener('toggle', () => { if ($('near').open) loadNear(); });
-function setPlacing(on){ if (on && measuring) setMeasuring(false); placing = on; $('mapbox').classList.toggle('placing', on); $('zplace').setAttribute('aria-pressed', on); }
+function setPlacing(on){ if (on && measuring) setMeasuring(false); if (on && planning) setPlanning(false); placing = on; $('mapbox').classList.toggle('placing', on); $('zplace').setAttribute('aria-pressed', on); }
 $('zplace').onclick = () => setPlacing(!placing);
 svg.on('click', e => {
+  if (planning) { const ll = projection.invert(d3.pointer(e, zg.node())); if (ll && projection(ll)) addPlanPoint({ lat: ll[1], lng: ll[0], label: `Map spot (${ll[1].toFixed(4)}, ${ll[0].toFixed(4)})` }); return; }
   if (measuring) { const ll = projection.invert(d3.pointer(e, zg.node())); if (ll && projection(ll)) addMPoint({ lat: ll[1], lng: ll[0], label: 'Map point' }); return; }
   if (!placing) { if (selId && !cardBusy()) closeCard(); return; }
   const ll = projection.invert(d3.pointer(e, zg.node()));
@@ -940,6 +1151,7 @@ function hideSoon(){ clearTimeout(hideT); hideT = setTimeout(() => { if (!sticky
 function openCard(id, stick){ if (!rigs.has(id)) return; clearTimeout(hideT);
   if (id !== selId) { selId = id; fillCard(); drawPins(); } sticky = sticky || !!stick; }
 function select(id, fly){
+  if (planning) { const r = rigs.get(id); if (r) addPlanPoint({ lat: r.lat, lng: r.lng, label: r.name || 'Unnamed rig', id }); return; }
   if (measuring) { const r = rigs.get(id); if (r) addMPoint({ lat: r.lat, lng: r.lng, label: r.name || 'Unnamed rig', id }); return; }
   openCard(id, true);
   const d = rigs.get(id), p = d && projection([d.lng, d.lat]);
@@ -1190,7 +1402,7 @@ document.addEventListener('paste', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (measuring) setMeasuring(false); else if (placing) setPlacing(false); else if (selId) closeCard();
+  if (planning) setPlanning(false); else if (measuring) setMeasuring(false); else if (placing) setPlacing(false); else if (selId) closeCard();
 });
 
 /* ---------- copy helpers ---------- */
