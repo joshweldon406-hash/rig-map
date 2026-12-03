@@ -1,6 +1,6 @@
 // Keeps the app opening with no signal, and picks up new versions on the next open.
 const CACHE = 'rigmap-v1';            // replaced with the build number on every release
-const STATIC = ['d3.min.js', 'topojson-client.min.js', 'fb.js', 'counties-10m.json', 'places.json', 'icons/icon-192.png', 'icons/icon-512.png'];
+const STATIC = ['d3.min.js', 'topojson-client.min.js', 'fb.js', 'counties-10m.json', 'places.json', 'icons/rigmap-red-192.png', 'icons/rigmap-red-512.png'];
 const FRESH = ['./', 'index.html', 'config.js', 'manifest.webmanifest'];
 self.addEventListener('install', e => {
   // cache: 'reload' skips the browser's own cache so a new release never stores yesterday's files
