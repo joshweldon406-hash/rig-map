@@ -1,0 +1,8 @@
+{
+  "appId": "com.rigmap.app",
+  "appName": "Rig Map",
+  "webDir": "web",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
