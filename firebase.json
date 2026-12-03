@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "rigmap",
+    "site": "sbdirectionalrigmap",
     "public": "web",
     "ignore": ["**/.*"],
     "headers": [
