@@ -191,6 +191,11 @@ button{cursor:pointer}
 .people .who small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
 .tag.pend{background:light-dark(#fff1e8,#2a1a10);color:var(--warn)}
+.ro .add,.ro #zplace,.ro #del,.ro #impSec,.ro #saved,.ro #help{display:none!important}
+.ro .card .nameIn:disabled,.ro .card .coordIn:disabled,.ro .card #notes:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:transparent;border-color:transparent;resize:none;cursor:text}
+.ro .card #notes:disabled{border-color:var(--rule);background:var(--bg)}
+.ro .sw{opacity:.6}
+.rolbl{font-size:13px;font-weight:600;color:var(--muted);margin-left:auto;white-space:nowrap}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px;font-weight:700}
 .row .fld{flex:1 1 200px}
 .ok{color:var(--ink)}.bad{color:var(--warn)}
@@ -315,7 +320,7 @@ button{cursor:pointer}
     <p id="setWho"></p>
     <div id="peopleSec" hidden>
       <h3>People</h3>
-      <p>Coworkers who create an account show up here. Approve them to give them the map; remove access any time.</p>
+      <p>Coworkers who create an account show up here. Approved people can view pins and use the route tool; turn on editing for anyone who should add or change pins.</p>
       <ul class="people" id="people"></ul>
     </div>
     <h3>Mapbox token</h3>
@@ -323,10 +328,12 @@ button{cursor:pointer}
     <div class="row"><input class="fld" id="mbTok" type="text" spellcheck="false" autocomplete="off" placeholder="pk.…"><button class="btn sm" id="mbSave" type="button">Save</button></div>
     <p class="mnote" id="mbMsg"></p>
     <p class="mnote" id="mbAdminOnly" hidden>Only the map's admin can change this.</p>
+    <div id="impSec">
     <h3>Import from the Claude version</h3>
     <p>In the Claude version, click “Copy list as CSV”, then paste it here. Names, notes, rig on/off and addresses come across.</p>
     <textarea id="impText" placeholder="Name,Rig,Latitude,Longitude,County/State,Address,Notes"></textarea>
     <div class="row"><button class="btn sm" id="impGo" type="button">Import</button><span class="mnote" id="impMsg"></span></div>
+    </div>
     <h3>Account</h3>
     <div class="row"><button class="btn sm danger" id="signOut" type="button">Sign out</button></div>
     <p class="mnote" id="verLine"></p>
@@ -726,12 +733,12 @@ async function ensureProfile(user){
     if (!owner.exists()) {
       // first person to open this version runs the map
       const b = FB.writeBatch(fbDb);
-      b.set(FB.doc(fbDb, 'users', user.uid), { name, email, approved: true, admin: true, removed: false, created: now });
+      b.set(FB.doc(fbDb, 'users', user.uid), { name, email, approved: true, admin: true, canEdit: true, removed: false, created: now });
       b.set(FB.doc(fbDb, 'meta', 'owner'), { uid: user.uid, email });
       await b.commit();
       say('You’re set up as the admin of this map. Coworkers who sign up will show up in Settings → People.', 'ok');
     } else {
-      await FB.setDoc(FB.doc(fbDb, 'users', user.uid), { name, email, approved: false, admin: false, removed: false, created: now });
+      await FB.setDoc(FB.doc(fbDb, 'users', user.uid), { name, email, approved: false, admin: false, canEdit: false, removed: false, created: now });
     }
   } catch (e) { gate('Couldn’t set up your account.', fbErrText(e)); }
   ensuring = false; pendingName = '';
@@ -739,10 +746,11 @@ async function ensureProfile(user){
 function stopData(){
   if (unsubRigs) { unsubRigs(); unsubRigs = null; } if (unsubCfg) { unsubCfg(); unsubCfg = null; } if (unsubUsers) { unsubUsers(); unsubUsers = null; }
   if (dataOn) { dataOn = false; rigs = new Map(); closeCard(); renderList(); }
-  $('peopleSec').hidden = true; setPending(0);
+  $('peopleSec').hidden = true; setPending(0); readOnly = false; document.body.classList.remove('ro');
 }
 function startData(user){
   $('setWho').textContent = `Signed in as ${me.name || user.email}${me.name && user.email ? ' (' + user.email + ')' : ''}.${me.admin ? ' You’re the admin.' : ''}`;
+  applyAccess(!(me.admin || me.canEdit));
   $('peopleSec').hidden = !me.admin; $('mbTok').disabled = !me.admin; $('mbSave').hidden = !me.admin; $('mbAdminOnly').hidden = !!me.admin;
   if (me.admin && !unsubUsers) watchPeople();
   if (!me.admin && unsubUsers) { unsubUsers(); unsubUsers = null; }
@@ -765,6 +773,13 @@ function startData(user){
   }, e => { clearTimeout(t); setSync('Not syncing'); say(fbErrText(e), 'err');
     const uns = unsGet(); for (const id in uns) if (uns[id]) rigs.set(id, clean(uns[id])); renderList(); });
 }
+function applyAccess(ro){
+  const was = readOnly; readOnly = !!ro;
+  document.body.classList.toggle('ro', readOnly);
+  if (readOnly) { setPlacing(false); if (!was) say('View only: you can look up rigs, read notes and get driving routes. Ask the admin if you need to add or change pins.', 'ok'); }
+  else if (was) say('You can now add and edit pins.', 'ok');
+  if (selId) fillCard(true);
+}
 function setPending(n){
   $('setBtn').textContent = 'Settings';
   if (n) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = n; b.setAttribute('aria-label', `${n} waiting for approval`); $('setBtn').append(b); }
@@ -782,16 +797,24 @@ function watchPeople(){
     for (const u of ppl) {
       const li = document.createElement('li'), who = document.createElement('span'), nm = document.createElement('b'), em = document.createElement('small'), tag = document.createElement('span');
       who.className = 'who'; nm.textContent = u.name || u.email || 'Coworker'; em.textContent = u.email || ''; who.append(nm, em);
-      const st = u.admin ? 'Admin' : u.approved ? 'Approved' : u.removed ? 'Removed' : 'Waiting';
+      const st = u.admin ? 'Admin' : u.approved ? (u.canEdit ? 'Can edit' : 'View only') : u.removed ? 'Removed' : 'Waiting';
       tag.className = 'tag' + (st === 'Waiting' ? ' pend' : ''); tag.textContent = st;
       li.append(who, tag);
       if (u.id !== curUid && !u.admin) {
         const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm' + (u.approved ? ' danger' : '');
         btn.textContent = u.approved ? 'Remove access' : 'Approve';
         btn.onclick = async () => { btn.disabled = true;
-          try { await FB.updateDoc(FB.doc(fbDb, 'users', u.id), u.approved ? { approved: false, removed: true } : { approved: true, removed: false }); }
+          try { await FB.updateDoc(FB.doc(fbDb, 'users', u.id), u.approved ? { approved: false, removed: true, canEdit: false } : { approved: true, removed: false, canEdit: false }); }
           catch (e) { say(fbErrText(e), 'err'); btn.disabled = false; } };
         li.append(btn);
+        if (u.approved) {
+          const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'btn sm';
+          eb.textContent = u.canEdit ? 'Make view only' : 'Allow editing';
+          eb.onclick = async () => { eb.disabled = true;
+            try { await FB.updateDoc(FB.doc(fbDb, 'users', u.id), { canEdit: !u.canEdit }); }
+            catch (e) { say(fbErrText(e), 'err'); eb.disabled = false; } };
+          li.insertBefore(eb, btn);
+        }
       }
       ul.append(li);
     }
@@ -857,6 +880,7 @@ function parseCsv(text){
   return rows.filter(r => r.some(x => x.trim()));
 }
 $('impGo').onclick = () => {
+  if (readOnly) return;
   const rows = parseCsv($('impText').value); const m = $('impMsg');
   if (rows.length < 2) { m.textContent = 'Paste the CSV from the Claude version first.'; return; }
   const h = rows[0].map(x => x.trim().toLowerCase()), ix = n => h.findIndex(x => x.startsWith(n));
@@ -938,6 +962,7 @@ function fillCard(fromSync){
   $('aLink').href = `https://maps.apple.com/?ll=${d.lat},${d.lng}&q=${encodeURIComponent(d.name || 'Rig')}`;
   $('isRig').checked = d.isRig !== false; $('rigSub').textContent = d.isRig !== false ? 'Counted in the rig total' : 'Not counted, still listed';
   for (const el of [$('name'), $('notes'), $('coord'), $('del'), $('isRig')]) el.disabled = readOnly;
+  $('notes').placeholder = readOnly ? 'No notes' : 'Notes: directions, gate code, company man…';
   if (!fromSync) { $('confirm').classList.remove('on'); $('del').hidden = false; setSaved(); }
   if (!fromSync) fillNear();
   $('card').classList.add('on'); placeCard();
@@ -1158,6 +1183,7 @@ $('paste').addEventListener('paste', e => {
   handlePaste(text).then(ok => { if (ok) $('paste').value = ''; });
 });
 document.addEventListener('paste', e => {
+  if (readOnly) return;
   const t = e.target; if (t.closest && t.closest('input,textarea')) return;
   const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
   if (text) { e.preventDefault(); handlePaste(text); }

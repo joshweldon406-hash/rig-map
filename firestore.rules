@@ -5,6 +5,7 @@ service cloud.firestore {
     function myDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
     function approved() { return signedIn() && exists(myDoc()) && get(myDoc()).data.approved == true; }
     function isAdmin() { return signedIn() && exists(myDoc()) && get(myDoc()).data.admin == true; }
+    function canEdit() { return approved() && (get(myDoc()).data.admin == true || get(myDoc()).data.get('canEdit', false) == true); }
     function ownerDoc() { return /databases/$(database)/documents/meta/owner; }
 
     // The first account to open the app becomes the admin (one time only).
@@ -19,15 +20,17 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if signedIn() && request.auth.uid == uid && (
-        (request.resource.data.approved == false && request.resource.data.admin == false)
+        (request.resource.data.approved == false && request.resource.data.admin == false
+            && request.resource.data.get('canEdit', false) == false)
         || (request.resource.data.approved == true && request.resource.data.admin == true
             && !exists(ownerDoc()) && getAfter(ownerDoc()).data.uid == uid));
       allow update, delete: if isAdmin() && uid != request.auth.uid;
     }
 
-    // The map itself: approved coworkers only.
+    // The map itself: approved coworkers can look; only people allowed to edit can change it.
     match /rigs/{id} {
-      allow read, write: if approved();
+      allow read: if approved();
+      allow write: if canEdit();
     }
 
     // Mapbox token: approved people can use it, only the admin can change it.
