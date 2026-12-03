@@ -30,19 +30,27 @@ jobs:
           sed -i "s#window.RIGMAP_VERSION = \".*\";#window.RIGMAP_VERSION = \"1.0.${GITHUB_RUN_NUMBER}\";#" web/config.js
           sed -i "s#const CACHE = 'rigmap-v1';#const CACHE = 'rigmap-${GITHUB_RUN_NUMBER}';#" web/sw.js
       - run: npx cap sync android
-      - name: Build signed APK
+      - name: Build APK
+        id: apk
         env:
           RIGMAP_BUILD: ${{ github.run_number }}
           RIGMAP_KS_PASS: ${{ secrets.RIGMAP_KS_PASS }}
           KS_B64: ${{ secrets.RIGMAP_KEYSTORE_B64 }}
         run: |
-          if [ -z "$KS_B64" ]; then echo "Missing RIGMAP_KEYSTORE_B64 secret"; exit 1; fi
-          echo "$KS_B64" | base64 -d > android/app/rigmap.keystore
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk ../rig-map.apk
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > app/rigmap.keystore
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk ../rig-map.apk
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing key secrets yet, so this is a test build only (no release)."
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish APK as a release
+        if: steps.apk.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
@@ -56,6 +64,7 @@ jobs:
   pages:
     needs: build
     runs-on: ubuntu-latest
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
