@@ -607,21 +607,35 @@ async function writeDoc(id){
   timers.delete(id);
   if (writing.get(id)) { writing.set(id, 'again'); return; }
   writing.set(id, true);
+  let slow = null;
   try {
     const d = rigs.get(id);
-    const slow = setTimeout(() => setSaved('Saved on this device, will sync when online'), 2500);
+    slow = setTimeout(() => setSaved('Saved on this device, will sync when online'), 2500);
     if (d) await col.doc(id).set(clean(d)); else await col.doc(id).delete();
-    clearTimeout(slow); setSaved();
-  } catch (e) { onWriteErr(e); }
+    clearTimeout(slow); unsClear(id); setSaved();
+  } catch (e) { clearTimeout(slow); onWriteErr(e, id); }
   const again = writing.get(id) === 'again'; writing.delete(id);
   if (again) writeDoc(id);
 }
-function onWriteErr(e){
-  const c = e && e.code;
-  if (c === 'permission-denied') say('Firebase refused the change. Check the Firestore rules in your Firebase project.', 'err');
-  else if (c === 'resource-exhausted') say('Your Firebase project hit its free daily limit. Changes will save again tomorrow.', 'err');
-  else say('Could not save that change. Check your connection and try again.', 'err');
-  setSaved('Not saved');
+// pins that Firebase hasn't accepted yet stay on this device until they sync
+const UNS = 'rigmap.unsynced';
+function unsGet(){ try { return JSON.parse(localStorage.getItem(UNS) || '{}'); } catch (e) { return {}; } }
+function unsSet(o){ try { localStorage.setItem(UNS, JSON.stringify(o)); } catch (e) {} }
+function unsMark(id){ const u = unsGet(), d = rigs.get(id); u[id] = d ? clean(d) : null; unsSet(u); }
+function unsClear(id){ const u = unsGet(); if (id in u) { delete u[id]; unsSet(u); } }
+function fbErrText(e){
+  const c = String(e && e.code || ''), m = String(e && e.message || '');
+  if (/not-found/.test(c) || /does not exist/i.test(m)) return 'Your Firebase project has no Firestore database yet. In Firebase, open Build → Firestore Database → Create database, then reopen the app.';
+  if (/permission-denied/.test(c)) return 'Firebase refused access. In Firebase, open Firestore Database → Rules, paste the rules from setup and click Publish.';
+  if (/unauthenticated/.test(c)) return 'Your sign-in expired. Open Settings, sign out and sign in again.';
+  if (/resource-exhausted/.test(c)) return 'Your Firebase project hit its free daily limit. Changes will sync again tomorrow.';
+  if (/failed-precondition/.test(c) && /api|disabled|not been used/i.test(m)) return 'The Firestore service is turned off in your Firebase project. Open Build → Firestore Database to turn it on.';
+  return `Firebase error: ${c || 'unknown'}${m ? ' (' + m.slice(0, 160) + ')' : ''}`;
+}
+function onWriteErr(e, id){
+  if (id) unsMark(id);
+  say(fbErrText(e) + ' Your pins are kept on this device and will sync once this is fixed.', 'err');
+  setSync('Not syncing'); setSaved('Kept on this device, not synced yet');
 }
 function setSaved(t){ $('saved').textContent = t || (mode === 'db' ? 'Saved' : 'Saved on this device'); }
 function setSync(t){ $('sync').textContent = t; }
@@ -655,19 +669,22 @@ async function connect(){
     $('login').hidden = true; $('setWho').textContent = `Signed in as ${user.email || 'you'}.`;
     mode = 'db'; col = fbCol(); setSync('Connecting…');
     unsubCfg = FB.onSnapshot(FB.doc(fbDb, 'config', 'app'), d => { const t = (d.exists() && d.data().mapboxToken) || ''; setToken(t); }, () => {});
-    let first = true;
+    let first = true, retried = false;
     const t = setTimeout(() => setSync('Offline: showing saved copy'), 10000);
     unsubRigs = col.onSnapshot(snap => {
-      if (!snap.metadata.fromCache) { clearTimeout(t); setSync(snap.metadata.hasPendingWrites ? 'Syncing…' : 'Synced'); }
+      if (!snap.metadata.fromCache) { clearTimeout(t); setSync(snap.metadata.hasPendingWrites ? 'Syncing…' : 'Synced');
+        if (!retried) { retried = true; setTimeout(() => { for (const id in unsGet()) queueSave(id, 0); }, 300); } }
       const next = new Map();
       for (const doc of snap.docs) { const d = doc.data(); if (d && isFinite(d.lat) && isFinite(d.lng)) next.set(doc.id, clean(d)); }
       for (const id of new Set([...timers.keys(), ...writing.keys()])) { if (rigs.has(id)) next.set(id, rigs.get(id)); else next.delete(id); }   // keep unsaved local changes
+      const uns = unsGet(); for (const id in uns) { if (uns[id]) next.set(id, clean(uns[id])); else next.delete(id); }
       rigs = next;
       if (selId && !rigs.has(selId)) closeCard();
       renderList(); if (selId) fillCard(true);
       if (first && rigs.size) { first = false; fitAll(); }
-    }, e => { clearTimeout(t); setSync('Not syncing');
-      say(e && e.code === 'permission-denied' ? 'Firebase refused access. Check the Firestore rules in your Firebase project.' : 'Lost the connection to your saved pins. Reopen the app to try again.', 'err'); });
+    }, e => { clearTimeout(t); setSync('Not syncing'); say(fbErrText(e), 'err');
+      // still show pins kept on this device
+      const uns = unsGet(); for (const id in uns) if (uns[id]) rigs.set(id, clean(uns[id])); renderList(); });
   });
 }
 $('loginForm').addEventListener('submit', async e => {
