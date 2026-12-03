@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2601f">
+<meta name="theme-color" content="#d32f2f">
 <script>try{var t=localStorage.getItem('rigmap.theme');if(t===null)t='dark';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -17,14 +17,14 @@
 VOICE: a field-ops tool; plain, sturdy, quick to use from a truck.
 IDEA: a lease plat / survey sheet: paper-coloured land, ruled county lines, safety-orange pins.
 PICTURE: the US map itself, as large as the screen allows, with the rig pins.
-COLOUR and TYPE: caliche paper land, slate water, safety orange #f2601f for pins and the main button; Barlow / Barlow Condensed (road-sign lettering).
+COLOUR and TYPE: caliche paper land, slate water, safety orange #d32f2f for pins and the main button; Barlow / Barlow Condensed (road-sign lettering).
 LAYOUT: paste bar across the top, map left, rig list / pin editor right; stacks map-over-panel on phones.
 */
 :root{color-scheme:light dark;
   --bg:light-dark(#f3f0e8,#0e1416);--ink:light-dark(#1b2124,#e9e6df);--muted:light-dark(#62686a,#9aa4a6);
   --water:light-dark(#d9e2e4,#0a1012);--land:light-dark(#fbf8f1,#1b2427);--state:light-dark(#7f7b70,#6a7a7e);
   --county:light-dark(#d7d0c0,#2b373a);--panel:light-dark(#ffffff,#141c1f);--rule:light-dark(#e2ddd1,#26312f);
-  --field:light-dark(#ffffff,#0f1618);--acc:#f2601f;--acc-ink:#ffffff;--sel:light-dark(#1b2124,#f4efe4);--warn:light-dark(#a2340b,#ff9a6a)}
+  --field:light-dark(#ffffff,#0f1618);--acc:#d32f2f;--acc-ink:#ffffff;--sel:light-dark(#1b2124,#f4efe4);--warn:light-dark(#b71c1c,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -59,13 +59,13 @@ button{cursor:pointer}
 .nation{fill:none;stroke:var(--state);stroke-width:1.4px;vector-effect:non-scaling-stroke}
 .pin{cursor:pointer;outline:none}
 .pin:focus-visible path{stroke:var(--ink);stroke-width:3}
-.pin path{fill:var(--acc);stroke:light-dark(#7a2a06,#1b0d05);stroke-width:1.2}
+.pin path{fill:var(--acc);stroke:light-dark(#7f1414,#1f0606);stroke-width:1.2}
 .pin circle{fill:#fff}
 .pin.sel path{fill:var(--sel);stroke:var(--acc);stroke-width:2.4}
 .pin.sel circle{fill:var(--acc)}
 .pin text{font:600 12.5px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3.5px;stroke-linejoin:round;display:none;pointer-events:none}
 .labels .pin text{display:block}.labels .pin.sel text{display:none}
-.placing #map{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23f2601f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
+.placing #map{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23d32f2f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
 .ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:4}
 .ctl button{min-width:44px;height:44px;padding:0 11px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:flex-end;box-shadow:0 1px 3px #0002}
 .ctl .ic{width:20px;display:grid;place-items:center;flex:none}
@@ -76,7 +76,7 @@ button{cursor:pointer}
 .ctl button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:15px;display:none;white-space:nowrap}
 .placing .hint{display:block}
-.measuring #map,.measuring .pin{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23f2601f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
+.measuring #map,.measuring .pin{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23d32f2f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
 .mline{fill:none;stroke:var(--ink);stroke-width:2.5px;stroke-dasharray:7 5;vector-effect:non-scaling-stroke;stroke-linecap:round}
 .mdot{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}
 .rcase{fill:none;stroke:var(--land);stroke-width:8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
@@ -89,7 +89,7 @@ button{cursor:pointer}
 .mlab{font:700 13px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round;text-anchor:middle}
 .mpanel{position:absolute;left:10px;top:10px;z-index:5;width:min(370px,calc(100% - 76px));background:var(--panel);border:1px solid var(--rule);border-radius:12px;box-shadow:0 8px 24px #0003;padding:10px 12px;display:none}
 .measuring #mpanel,.planning #ppanel{display:block}
-.planning #map,.planning .pin{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23f2601f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
+.planning #map,.planning .pin{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23d32f2f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
 .pp{max-height:calc(100% - 20px);overflow:auto}
 .pp.mini #pstep,.pp.mini #pstops,.pp.mini .pres ol,.pp.mini #pnote{display:none!important}
 .pp.mini .ptot{margin-top:2px}
@@ -102,7 +102,7 @@ button{cursor:pointer}
 .pstops li button{border:0;background:none;color:var(--muted);font-size:18px;width:32px;height:32px;border-radius:6px;flex:none}
 .pstops li button:hover{background:var(--bg);color:var(--ink)}
 .pk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px Barlow,system-ui,sans-serif;flex:none;background:var(--ink);color:var(--bg)}
-.pk.s{background:#2f8f4e;color:#fff}.pk.e{background:#b3261e;color:#fff}.pk.st{background:var(--acc);color:#fff}
+.pk.s{background:#2f8f4e;color:#fff}.pk.e{background:#2b3238;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff55}.pk.st{background:var(--acc);color:#fff}
 .pres ol{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
 .pres li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 10px;padding:6px 0;border-top:1px solid var(--rule)}
 .pres li b{font-weight:600}.pres li small{grid-column:2;color:var(--muted);font-size:13px}
@@ -181,7 +181,7 @@ button{cursor:pointer}
 .cfoot a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px;padding:6px 0}
 .saved{color:var(--muted);font-size:13px}
 .addr{margin:2px 0 0;font-size:14px}
-.approx{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:light-dark(#fff1e8,#2a1a10);font-size:14px;line-height:1.4}
+.approx{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:light-dark(#fdecea,#2c1212);font-size:14px;line-height:1.4}
 .approx a{color:inherit;font-weight:600;text-decoration-color:var(--acc);text-underline-offset:3px}
 .linkbtn{margin-left:auto;border:0;background:none;padding:6px 0;font-size:14px;color:var(--warn);text-decoration:underline;text-underline-offset:3px}
 .confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:15px}
@@ -215,7 +215,7 @@ button{cursor:pointer}
 .people .who b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .people .who small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
-.tag.pend{background:light-dark(#fff1e8,#2a1a10);color:var(--warn)}
+.tag.pend{background:light-dark(#fdecea,#2c1212);color:var(--warn)}
 .ro .add,.ro #zplace,.ro #del,.ro #impSec,.ro #saved,.ro #help{display:none!important}
 .ro .card .nameIn:disabled,.ro .card .coordIn:disabled,.ro .card #notes:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:transparent;border-color:transparent;resize:none;cursor:text}
 .ro .card #notes:disabled{border-color:var(--rule);background:var(--bg)}
@@ -241,7 +241,7 @@ button{cursor:pointer}
 <body>
 <header class="top">
   <div class="brand">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#f2601f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>
+    <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>
     <h1>Rig Map</h1>
     <button class="btn appbtn" id="appBtn" type="button" hidden>Install app</button>
     <button class="btn appbtn" id="setBtn" type="button">Settings</button>
@@ -327,7 +327,7 @@ button{cursor:pointer}
 </main>
 <div class="login" id="login" hidden>
   <form class="lcard" id="loginForm">
-    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#f2601f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Rig Map</h2>
+    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Rig Map</h2>
     <p>Sign in to see your rigs. Changes sync between your phone and computer.</p>
     <label for="lEmail">Email</label><input class="fld" id="lEmail" type="email" autocomplete="username" required>
     <label for="lPass">Password</label><input class="fld" id="lPass" type="password" autocomplete="current-password" required>
@@ -337,7 +337,7 @@ button{cursor:pointer}
     <p class="swap">New here?<button type="button" id="toSignup">Create an account</button></p>
   </form>
   <form class="lcard" id="signupForm" hidden>
-    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#f2601f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Create an account</h2>
+    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Create an account</h2>
     <p>For coworkers. Once you sign up, the person who runs this map approves you before you can see the rigs.</p>
     <label for="sName">Your name</label><input class="fld" id="sName" type="text" autocomplete="name" required maxlength="80">
     <label for="sEmail">Email</label><input class="fld" id="sEmail" type="email" autocomplete="username" required>
@@ -348,7 +348,7 @@ button{cursor:pointer}
     <p class="swap">Already have an account?<button type="button" id="toLogin">Sign in</button></p>
   </form>
   <div class="lcard" id="gateCard" hidden>
-    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#f2601f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Rig Map</h2>
+    <h2><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 L27 31 H7 Z" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.2 17.5h9.6M10 24h14M14.3 11.5h5.4M17 3v28" stroke="currentColor" stroke-width="1.8"/></svg>Rig Map</h2>
     <p class="wait" id="gateTitle">Checking your access…</p>
     <p id="gateText"></p>
     <div class="row"><button class="btn sm" type="button" id="gateOut">Sign out</button></div>
@@ -719,7 +719,7 @@ function drawPlan(){
   ul.textContent = ''; res.textContent = ''; note.hidden = true; note.className = 'mnote';
   const badge = (p, txt, cls) => { const xy = projection([p.lng, p.lat]); if (!xy) return;
     const b = g.append('g').attr('class', 'ms pbadge').attr('data-x', xy[0]).attr('data-y', xy[1]);
-    b.append('circle').attr('r', 10).attr('fill', cls === 's' ? '#2f8f4e' : cls === 'e' ? '#b3261e' : cls === 'st' ? '#f2601f' : '#1b2124').attr('cy', 12);
+    b.append('circle').attr('r', 10).attr('fill', cls === 's' ? '#2f8f4e' : cls === 'e' ? '#2b3238' : cls === 'st' ? '#d32f2f' : '#1b2124').attr('cy', 12);
     b.append('text').attr('y', 12).text(txt); };
   if (r) {
     if (r.geom && r.geom.length > 1) { const gj = { type: 'LineString', coordinates: r.geom };
