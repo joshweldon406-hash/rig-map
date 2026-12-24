@@ -90,6 +90,7 @@ button{cursor:pointer}
 .mpanel{position:absolute;left:10px;top:10px;z-index:5;width:min(370px,calc(100% - 76px));background:var(--panel);border:1px solid var(--rule);border-radius:12px;box-shadow:0 8px 24px #0003;padding:10px 12px;display:none}
 .measuring #mpanel,.planning #ppanel{display:block}
 .planning #map,.planning .pin{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23d32f2f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
+.moving #map{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='white' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='white' stroke-width='4.5'/%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' stroke='%23d32f2f' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair}
 .pp{max-height:calc(100% - 20px);overflow:auto}
 .pp.mini #pstep,.pp.mini #pstops,.pp.mini .pres ol,.pp.mini #pnote{display:none!important}
 .pp.mini .ptot{margin-top:2px}
@@ -182,6 +183,12 @@ button{cursor:pointer}
 .saved{color:var(--muted);font-size:13px}
 .addr{margin:2px 0 0;font-size:14px}
 .dates{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.movebox{margin-top:8px;padding:10px;border:2px solid var(--acc);border-radius:10px;background:var(--bg)}
+.movebox[hidden]{display:none}
+.movebox b{display:block;font-size:15px;margin-bottom:6px}
+.movebox p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.movebox p.err{color:var(--warn)}
+.movebox .row{margin-top:6px}
 .approx{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:light-dark(#fdecea,#2c1212);font-size:14px;line-height:1.4}
 .approx a{color:inherit;font-weight:600;text-decoration-color:var(--acc);text-underline-offset:3px}
 .linkbtn{margin-left:auto;border:0;background:none;padding:6px 0;font-size:14px;color:var(--warn);text-decoration:underline;text-underline-offset:3px}
@@ -217,7 +224,7 @@ button{cursor:pointer}
 .people .who small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
 .tag.pend{background:light-dark(#fdecea,#2c1212);color:var(--warn)}
-.ro .add,.ro #zplace,.ro #del,.ro #impSec,.ro #saved,.ro #help{display:none!important}
+.ro .add,.ro #zplace,.ro #del,.ro #moveBtn,.ro #movebox,.ro #impSec,.ro #saved,.ro #help{display:none!important}
 .ro .card .nameIn:disabled,.ro .card .coordIn:disabled,.ro .card #notes:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:transparent;border-color:transparent;resize:none;cursor:text}
 .ro .card #notes:disabled{border-color:var(--rule);background:var(--bg)}
 .ro .sw{opacity:.6}
@@ -294,12 +301,17 @@ button{cursor:pointer}
       <p class="addr" id="addr" hidden></p>
       <p class="dates" id="dates"></p>
       <p class="approx" id="approx" hidden></p>
+      <div class="movebox" id="movebox" hidden>
+        <b>Move this pin to its new location</b>
+        <div class="row"><input class="fld" id="moveIn" type="text" placeholder="Paste a pin, coordinates or an address" aria-label="New location" style="flex:1 1 180px;height:40px"><button class="btn sm pri" id="moveGo" type="button" style="height:40px">Move</button><button class="btn sm" id="moveCancel" type="button">Cancel</button></div>
+        <p id="moveMsg">…or click the new spot on the map. The name, notes and Rig setting stay the same.</p>
+      </div>
       <div class="rigRow"><span class="lbl" id="rigLbl">Rig<small id="rigSub">Counted in the rig total</small></span>
         <span class="sw"><input type="checkbox" role="switch" id="isRig" aria-labelledby="rigLbl" checked><span class="tr"></span></span></div>
       <div class="coordRow"><input class="coordIn" id="coord" type="text" aria-label="Coordinates"><button class="btn sm" id="copyCoord" type="button">Copy</button></div>
       <textarea id="notes" aria-label="Notes" placeholder="Notes: directions, gate code, company man…"></textarea>
       <details class="near" id="near" hidden><summary id="nearSum">Road miles to nearby pins</summary><ol id="nearList"></ol><p class="mnote" id="nearNote" hidden></p></details>
-      <div class="cfoot"><a id="gLink" href="#" target="_blank" rel="noopener">Google Maps</a><a id="aLink" href="#" target="_blank" rel="noopener">Apple Maps</a><button class="linkbtn plain" id="measFrom" type="button">Route from here</button><span class="saved" id="saved"></span><button class="linkbtn" id="del" type="button">Delete</button></div>
+      <div class="cfoot"><a id="gLink" href="#" target="_blank" rel="noopener">Google Maps</a><a id="aLink" href="#" target="_blank" rel="noopener">Apple Maps</a><button class="linkbtn plain" id="measFrom" type="button">Route from here</button><button class="linkbtn plain" id="moveBtn" type="button">Move pin</button><span class="saved" id="saved"></span><button class="linkbtn" id="del" type="button">Delete</button></div>
       <div class="confirm" id="confirm"><span>Delete this pin?</span><button class="btn sm danger" id="delYes" type="button">Delete</button><button class="btn sm" id="delNo" type="button">Keep</button></div>
     </div>
     <div class="foot">Boundaries: US Census Bureau · scroll or pinch to zoom</div>
@@ -610,6 +622,43 @@ function drawMeasure(){
 }
 $('zmeas').onclick = () => setMeasuring(!measuring);
 
+/* ---------- move a pin (rig moved) ---------- */
+let movingId = null;
+function startMove(){
+  if (readOnly || !selId) return;
+  if (planning) setPlanning(false); if (measuring) setMeasuring(false); setPlacing(false);
+  movingId = selId; $('movebox').hidden = false; $('moveIn').value = '';
+  $('moveMsg').textContent = '…or click the new spot on the map. The name, notes and Rig setting stay the same.'; $('moveMsg').className = '';
+  $('mapbox').classList.add('moving'); setTimeout(() => $('moveIn').focus(), 30);
+}
+function endMove(){ movingId = null; $('movebox').hidden = true; $('mapbox').classList.remove('moving'); }
+function doMove(r){
+  const id = movingId, d = rigs.get(id); if (!d) { endMove(); return; }
+  const old = { lat: d.lat, lng: d.lng, place: d.place, approx: d.approx, address: d.address, movedAt: d.movedAt };
+  d.lat = r.lat; d.lng = r.lng; d.place = placeOf(r.lat, r.lng); d.approx = r.approx || ''; d.address = r.address || '';
+  d.movedAt = Date.now(); d.updated = Date.now();
+  endMove(); renderList(); if (selId === id) fillCard(); queueSave(id, 0);
+  const p = projection([d.lng, d.lat]); if (p) focusPoint(p, Math.max(k, 12));
+  const nm = d.name || 'the pin';
+  say(`Moved ${nm} to ${d.place || `${d.lat}, ${d.lng}`}${r.approx ? ' (approximate; the card shows how to make it exact)' : ''}.`, 'ok');
+  toast(`Moved ${nm}`, () => { Object.assign(d, old); d.updated = Date.now(); renderList(); if (selId === id) fillCard(); queueSave(id, 0);
+    const q = projection([d.lng, d.lat]); if (q) focusPoint(q, Math.max(k, 12)); say(`${nm} is back where it was.`, 'ok'); });
+}
+$('moveBtn').onclick = startMove;
+$('moveCancel').onclick = endMove;
+$('moveGo').onclick = async () => {
+  const t = $('moveIn').value.trim(); const m = $('moveMsg');
+  if (!t) { m.textContent = 'Paste the new location first, or click the spot on the map.'; m.className = 'err'; return; }
+  m.textContent = 'Finding that location…'; m.className = '';
+  const r = await resolve(t.split(/\r?\n/)[0]);
+  if (!movingId) return;
+  if (!r || r.error) { m.textContent = ERR[r ? r.error : 'none'] || ERR.none; m.className = 'err'; return; }
+  doMove(r);
+};
+$('moveIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('moveGo').click(); } });
+$('moveIn').addEventListener('paste', e => { const text = (e.clipboardData || window.clipboardData)?.getData('text') || ''; if (!text.trim()) return;
+  e.preventDefault(); $('moveIn').value = text.trim(); $('moveGo').click(); });
+
 /* ---------- appearance ---------- */
 function curTheme(){ try { const t = localStorage.getItem('rigmap.theme'); return t === null ? 'dark' : t; } catch (e) { return 'dark'; } }
 function applyTheme(t){
@@ -819,6 +868,7 @@ $('near').addEventListener('toggle', () => { if ($('near').open) loadNear(); });
 function setPlacing(on){ if (on && measuring) setMeasuring(false); if (on && planning) setPlanning(false); placing = on; $('mapbox').classList.toggle('placing', on); $('zplace').setAttribute('aria-pressed', on); }
 $('zplace').onclick = () => setPlacing(!placing);
 svg.on('click', e => {
+  if (movingId) { const ll = projection.invert(d3.pointer(e, zg.node())); if (ll && projection(ll)) doMove({ lat: +ll[1].toFixed(6), lng: +ll[0].toFixed(6) }); return; }
   if (planning) { const ll = projection.invert(d3.pointer(e, zg.node())); if (ll && projection(ll)) addPlanPoint({ lat: ll[1], lng: ll[0], label: `Map spot (${ll[1].toFixed(4)}, ${ll[0].toFixed(4)})` }); return; }
   if (measuring) { const ll = projection.invert(d3.pointer(e, zg.node())); if (ll && projection(ll)) addMPoint({ lat: ll[1], lng: ll[0], label: 'Map point' }); return; }
   if (!placing) { if (selId && !cardBusy()) closeCard(); return; }
@@ -869,7 +919,7 @@ const LS = 'rigmap.v1';
 function lsSave(){ try { localStorage.setItem(LS, JSON.stringify(Object.fromEntries(rigs))); } catch (e) {} }
 function lsLoad(){ try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } }
 const clean = d => ({ name: String(d.name || '').slice(0, 200), notes: String(d.notes || '').slice(0, 20000),
-  lat: +d.lat, lng: +d.lng, place: String(d.place || ''), address: String(d.address || '').slice(0, 300), approx: String(d.approx || '').slice(0, 200), isRig: d.isRig !== false, created: +d.created || Date.now(), updated: +d.updated || Date.now() });
+  lat: +d.lat, lng: +d.lng, place: String(d.place || ''), address: String(d.address || '').slice(0, 300), approx: String(d.approx || '').slice(0, 200), isRig: d.isRig !== false, created: +d.created || Date.now(), updated: +d.updated || Date.now(), movedAt: +d.movedAt || 0 });
 
 const timers = new Map(), writing = new Map();
 function queueSave(id, ms = 700){
@@ -1182,7 +1232,8 @@ function select(id, fly){
 // "Date added: Dec 3, 2026"
 function pinDates(d){
   const c = +d.created || 0; if (!c) return '';
-  return 'Date added: ' + new Date(c).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const fmt = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return 'Date added: ' + fmt(c) + (+d.movedAt ? ' · Moved: ' + fmt(+d.movedAt) : '');
 }
 function fillCard(fromSync){
   const d = rigs.get(selId); if (!d) return;
@@ -1224,7 +1275,7 @@ function placeCard(){
   c.classList.toggle('up', up); c.classList.toggle('down', !up);
   c.style.setProperty('--ax', Math.max(18, Math.min(cw - 18, px - left)) + 'px');
 }
-function closeCard(){ clearTimeout(hideT); if (cardBusy()) document.activeElement.blur();
+function closeCard(){ if (movingId) endMove(); clearTimeout(hideT); if (cardBusy()) document.activeElement.blur();
   selId = null; sticky = false; $('card').classList.remove('on', 'off'); markSel(); }
 $('card').addEventListener('pointerdown', () => { sticky = true; });
 $('card').addEventListener('focusin', () => { sticky = true; });
@@ -1424,12 +1475,13 @@ $('paste').addEventListener('paste', e => {
 document.addEventListener('paste', e => {
   if (readOnly) return;
   const t = e.target; if (t.closest && t.closest('input,textarea')) return;
+  if (movingId) { const text = (e.clipboardData || window.clipboardData)?.getData('text') || ''; if (text.trim()) { e.preventDefault(); $('moveIn').value = text.trim(); $('moveGo').click(); } return; }
   const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
   if (text) { e.preventDefault(); handlePaste(text); }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (planning) setPlanning(false); else if (measuring) setMeasuring(false); else if (placing) setPlacing(false); else if (selId) closeCard();
+  if (movingId) endMove(); else if (planning) setPlanning(false); else if (measuring) setMeasuring(false); else if (placing) setPlacing(false); else if (selId) closeCard();
 });
 
 /* ---------- copy helpers ---------- */
